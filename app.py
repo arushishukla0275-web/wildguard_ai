@@ -7,6 +7,7 @@ import concurrent.futures
 from io import StringIO
 from flask import Flask, render_template, request, jsonify
 from flask_talisman import Talisman
+import ml_risk  # residual-ML risk model (falls back to the formula if unavailable)
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'wildguard-production-secret-key-9988')
@@ -178,6 +179,11 @@ def analyze():
     else:
         risk_level = "LOW"
 
+    # Residual ML model (formula prior + gradient boosting). None -> keep the formula result above.
+    ml = ml_risk.score(lat, lon, temp, humidity, wind_speed)
+    if ml:
+        risk_level, threat_percentage = ml['risk_level'], ml['threat_percentage']
+
     precautions = generate_precautions(risk_level, wind_speed, temp, humidity)
 
     return jsonify({
@@ -189,7 +195,8 @@ def analyze():
         'nasa_hotspots_count': len(nasa_points),
         'nasa_hotspots': nasa_points,
         'graphs': graphs,
-        'precautions': precautions
+        'precautions': precautions,
+        'ml': ml
     })
 
 if __name__ == '__main__':

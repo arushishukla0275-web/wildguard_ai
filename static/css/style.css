@@ -294,7 +294,7 @@ a{ color: inherit; }
 .coord-readout output{ color: var(--paper); font-weight: 500; }
 
 .sliders{ display:grid; grid-template-columns: repeat(2, 1fr); gap: 20px 26px; margin-bottom: 26px; }
-.slider-field label{ display:flex; justify-content:space-between; }
+.slider-field label{ display:flex; justify-content:flex-start; gap:8px; }
 .slider-field .unit{ color: var(--ember); font-family: var(--font-mono); font-size: 11px; }
 .slider-field{ position: relative; }
 .slider-field output{
