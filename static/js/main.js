@@ -51,7 +51,7 @@
     dot.addEventListener("click", () => {
       const target = Number(dot.dataset.step);
       // only allow jumping to a step that's already been reached, or the very next one
-      if (target <= currentStep || (target === 3 && state.lastResult) || target <=4) goToStep(target);
+      if (target <= currentStep || target === currentStep + 1 || (target === 3 && state.lastResult)) goToStep(target);
     });
   });
 
@@ -77,6 +77,32 @@
   // ================= MAPS =================
   const latOut = $("latOut"), lonOut = $("lonOut"), placeOut = $("placeOut");
 
+  // Dark theme for Leaflet's own UI (zoom buttons, popups, map background)
+  const darkMapStyle = document.createElement("style");
+  darkMapStyle.textContent = `
+    .leaflet-container { background: #0d1117; }
+
+    .dark-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    .leaflet-bar a,
+    .leaflet-bar a:hover {
+      background-color: #161b22;
+      color: #e6edf3;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: #161b22;
+      color: #e6edf3;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
+    }
+    .leaflet-popup-close-button { color: #8b949e !important; }
+  `;
+  document.head.appendChild(darkMapStyle);
+
   const targetIcon = () =>
     L.divIcon({
       className: "",
@@ -90,17 +116,17 @@
       iconSize: [11, 11],
     });
 
-document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);}" }));
+  const DARK_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const darkTileOptions = { maxZoom: 19, className: "dark-tiles" };
 
-  const mapPick = L.map("mapPick", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, className: "dark-tiles" }).addTo(mapPick);
-  let pickMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapPick);
+const mapPick = L.map("mapPick", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
+L.tileLayer(DARK_TILES, darkTileOptions).addTo(mapPick);
+let pickMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapPick);
 
-  const mapResult = L.map("mapResult", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, className: "dark-tiles" }).addTo(mapResult);
-  let resultMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapResult);
-  let hotspotLayer = L.layerGroup().addTo(mapResult);
-
+const mapResult = L.map("mapResult", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
+L.tileLayer(DARK_TILES, darkTileOptions).addTo(mapResult);
+let resultMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapResult);
+let hotspotLayer = L.layerGroup().addTo(mapResult);
   mapPick.on("click", (e) => {
     setLocation(e.latlng.lat, e.latlng.lng, null, 9);
     reverseGeocode(e.latlng.lat, e.latlng.lng);
@@ -319,11 +345,14 @@ document.head.appendChild(Object.assign(document.createElement("style"), { textC
       const hums = data.hourly.relative_humidity_2m;
       const winds = data.hourly.wind_speed_10m;
 
-      // --- next 48 hours ---
-      const hourCount = Math.min(48, times.length);
+      // --- next 48 hours (starting from the current hour at the location) ---
+      const nowLocal = Date.now() + (data.utc_offset_seconds || 0) * 1000;
+      let startIdx = times.findIndex((iso) => Date.parse(iso + "Z") >= nowLocal - 3600 * 1000);
+      if (startIdx < 0) startIdx = 0;
+      const hourEnd = Math.min(startIdx + 48, times.length);
       const hourLabels = [];
       const hourFti = [];
-      for (let i = 0; i < hourCount; i++) {
+      for (let i = startIdx; i < hourEnd; i++) {
         const t = new Date(times[i]);
         hourLabels.push(t.toLocaleTimeString([], { hour: "2-digit" }).replace(":00", "") + (t.getHours() === 0 ? " " + t.toLocaleDateString([], { weekday: "short" }) : ""));
         const safeRh = Math.max(hums[i], 1);
@@ -548,7 +577,7 @@ document.head.appendChild(Object.assign(document.createElement("style"), { textC
     doc.text("Field Operations Checklist", margin, y); y += 22;
     doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
     data.precautions.forEach((p) => {
-      const clean = p.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim();
+      const clean = p.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").trim();
       const lines = doc.splitTextToSize(`•  ${clean}`, pageW - margin * 2);
       if (y + lines.length * 14 > 780) { doc.addPage(); y = 50; }
       doc.text(lines, margin, y);
