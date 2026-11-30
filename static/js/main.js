@@ -90,12 +90,14 @@
       iconSize: [11, 11],
     });
 
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);}" }));
+
   const mapPick = L.map("mapPick", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19 }).addTo(mapPick);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, className: "dark-tiles" }).addTo(mapPick);
   let pickMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapPick);
 
   const mapResult = L.map("mapResult", { zoomControl: true, attributionControl: false }).setView([state.lat, state.lon], 7);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19 }).addTo(mapResult);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, className: "dark-tiles" }).addTo(mapResult);
   let resultMarker = L.marker([state.lat, state.lon], { icon: targetIcon() }).addTo(mapResult);
   let hotspotLayer = L.layerGroup().addTo(mapResult);
 
